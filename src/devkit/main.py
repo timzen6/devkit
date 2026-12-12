@@ -1,16 +1,102 @@
 """Command-line entrypoint for devkit."""
 
 import argparse
+import logging
+import sys
+from collections.abc import Callable
+from pathlib import Path
+
+from devkit.commands import context as context_cmd
+from devkit.commands import pr_diff as pr_diff_cmd
+from devkit.commands import project_export as project_export_cmd
+from devkit.config import find_repo_root, load_config, resolve_base_branch
+
+
+def _cmd_context(args: argparse.Namespace) -> int:
+    repo_root = find_repo_root()
+    config = load_config(repo_root)
+    return context_cmd.run_context(repo_root, config, args.files, args.output, args.no_clipboard)
+
+
+def _cmd_pr_diff(args: argparse.Namespace) -> int:
+    repo_root = find_repo_root()
+    config = load_config(repo_root)
+    base = resolve_base_branch(config, args.base)
+    return pr_diff_cmd.run_pr_diff(
+        repo_root, config, base, args.output, args.no_fetch, args.no_clipboard
+    )
+
+
+def _cmd_project_export(args: argparse.Namespace) -> int:
+    repo_root = find_repo_root()
+    config = load_config(repo_root)
+    return project_export_cmd.run_project_export(
+        repo_root, config, args.project_number, args.owner, args.output, args.no_clipboard
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Build the CLI argument parser with subcommand placeholders."""
+    """Build the CLI argument parser with all subcommands."""
     parser = argparse.ArgumentParser(
         prog="devkit",
         description="devkit — lightweight stdlib-first global CLI tool.",
     )
-    # Subcommands are registered here in follow-up issues.
-    parser.add_subparsers(dest="command", title="subcommands")
+    sub = parser.add_subparsers(dest="command", title="subcommands")
+
+    p_context = sub.add_parser("context", help="Bundle project docs into a single Markdown payload")
+    p_context.add_argument(
+        "--files",
+        nargs="+",
+        metavar="FILE",
+        default=None,
+        help="Override the configured context_docs files",
+    )
+    p_context.add_argument(
+        "--output", type=Path, default=None, help="Output path (default: <output_dir>/context.md)"
+    )
+    p_context.add_argument(
+        "--no-clipboard", action="store_true", help="Do not copy the payload to the clipboard"
+    )
+    p_context.set_defaults(handler=_cmd_context)
+
+    p_pr_diff = sub.add_parser(
+        "pr-diff", help="Generate a structured PR diff report against a base branch"
+    )
+    p_pr_diff.add_argument(
+        "--base",
+        default=None,
+        help="Base branch (default: --base > BASE_BRANCH env > config > origin/main)",
+    )
+    p_pr_diff.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="Output path (default: <output_dir>/pr_context_report.txt)",
+    )
+    p_pr_diff.add_argument("--no-fetch", action="store_true", help="Skip 'git fetch' of the base")
+    p_pr_diff.add_argument(
+        "--no-clipboard", action="store_true", help="Do not copy the report to the clipboard"
+    )
+    p_pr_diff.set_defaults(handler=_cmd_pr_diff)
+
+    p_export = sub.add_parser(
+        "project-export", help="Export GitHub Project items to an LLM-friendly JSON file"
+    )
+    p_export.add_argument("project_number", type=int, help="GitHub Project number")
+    p_export.add_argument(
+        "--owner", default=None, help="Project owner (default: gh authenticated user)"
+    )
+    p_export.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="Output path (default: <output_dir>/project_items.json)",
+    )
+    p_export.add_argument(
+        "--no-clipboard", action="store_true", help="Do not copy the export to the clipboard"
+    )
+    p_export.set_defaults(handler=_cmd_project_export)
+
     return parser
 
 
@@ -23,8 +109,15 @@ def main(argv: list[str] | None = None) -> int:
     Returns:
         The process exit code.
     """
-    build_parser().parse_args(argv)
-    return 0
+    # Bare-message format: notes go to stderr without "WARNING:root:" prefixes.
+    logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    handler: Callable[[argparse.Namespace], int] | None = getattr(args, "handler", None)
+    if handler is None:
+        parser.print_help()
+        return 0
+    return handler(args)
 
 
 if __name__ == "__main__":
