@@ -75,3 +75,6 @@ template defaults:
 - **No loguru:** use the stdlib `logging` module, configured once in `src/devkit/main.py`.
 - **No Streamlit UI:** the optional `src/app/` MVC skeleton above does not exist in this
   repo — the "Optional Streamlit MVC" section is not applicable.
+- **Subcommands:** `devkit context`, `devkit pr-diff`, `devkit project-export` live in
+  `src/devkit/commands/`; target-repo behavior is configured via optional `[tool.devkit]`
+  in the target repo's `pyproject.toml` (see `src/devkit/config.py`).
