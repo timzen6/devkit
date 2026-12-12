@@ -63,6 +63,15 @@ projects this whole directory (plus the `ui` extra and `.streamlit/`) can be rem
 
 ## Project-Specific Rules
 
-> **Placeholder for downstream repos.** Add project-specific context here (domain model,
-> goal, non-obvious constraints, team conventions). Keep it short — the generic rules above
-> stay unchanged. Delete this note once filled in.
+**devkit** is a lightweight, stdlib-first **global CLI tool** (installed via the `devkit`
+console script, `[project.scripts]` in `pyproject.toml`). It overrides the generic
+template defaults:
+
+- **No Polars / Pandas:** `dependencies = []` — Python 3.12 stdlib only (`argparse`,
+  `pathlib`, `subprocess`, `tomllib`). Add a runtime dependency only when the stdlib
+  genuinely cannot do the job.
+- **No pydantic / pydantic-settings:** no `src/settings.py`; configuration, if ever
+  needed, comes from CLI flags / env vars read with `os.environ`.
+- **No loguru:** use the stdlib `logging` module, configured once in `src/devkit/main.py`.
+- **No Streamlit UI:** the optional `src/app/` MVC skeleton above does not exist in this
+  repo — the "Optional Streamlit MVC" section is not applicable.
