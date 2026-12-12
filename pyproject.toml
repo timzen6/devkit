@@ -1,25 +1,17 @@
 [project]
-name = "py-project-template"
+name = "devkit"
 version = "0.1.0"
-description = "Python project template with uv, Ruff, MyPy, Pytest, and an optional Streamlit UI"
+description = "Lightweight stdlib-first global CLI tool built with uv, Ruff, MyPy, and Pytest"
 readme = "README.md"
 authors = [
     { name = "timzen6" },
 ]
 license = { text = "MIT" }
 requires-python = ">=3.12"
-dependencies = [
-    "polars>=0.20.0",
-    "pydantic>=2.0.0",
-    "pydantic-settings>=2.0.0",
-    "loguru>=0.7.3",
-]
+dependencies = []
 
-[project.optional-dependencies]
-ui = [
-    "streamlit>=1.30.0",
-    "plotly>=5.18.0",
-]
+[project.scripts]
+devkit = "devkit.main:main"
 
 [dependency-groups]
 dev = [
@@ -34,10 +26,6 @@ dev = [
 requires = ["uv_build>=0.7.0,<0.14.0"]
 build-backend = "uv_build"
 
-[tool.uv.build-backend]
-module-root = ""
-module-name = "src"
-
 [tool.ruff]
 line-length = 100
 target-version = "py312"
@@ -45,9 +33,6 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "N"]
 ignore = []
-
-[tool.ruff.lint.per-file-ignores]
-"src/app/00_Startpage.py" = ["N999"]
 
 [tool.mypy]
 python_version = "3.12"

@@ -1,1 +1,0 @@
-"""py-project-template package."""

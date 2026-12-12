@@ -13,12 +13,8 @@ pc:
 check:
     uv run ruff check .
     uv run ruff format --check .
-    uv run mypy src
+    uv run mypy src/devkit
 
 # Run tests (e.g. just test -k foo)
 test *args:
     uv run pytest {{args}}
-
-# Launch the Streamlit app
-app:
-    uv run streamlit run src/app/00_Startpage.py
