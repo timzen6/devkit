@@ -13,11 +13,17 @@ def utc_timestamp() -> str:
     return datetime.now(UTC).isoformat()
 
 
-def run(cmd: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
-    """Run a command without a shell, decoding output as UTF-8."""
+def run(
+    cmd: list[str], cwd: Path | None = None, input_text: str | None = None
+) -> subprocess.CompletedProcess[str]:
+    """Run a command without a shell, decoding output as UTF-8.
+
+    ``input_text`` is piped to the process's stdin (e.g. for ``gh api --input -``).
+    """
     return subprocess.run(
         cmd,
         cwd=cwd,
+        input=input_text,
         capture_output=True,
         encoding="utf-8",
         errors="replace",
