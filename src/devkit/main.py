@@ -9,6 +9,8 @@ from pathlib import Path
 from devkit.commands import context as context_cmd
 from devkit.commands import pr_diff as pr_diff_cmd
 from devkit.commands import project_export as project_export_cmd
+from devkit.commands import repo_setup as repo_setup_cmd
+from devkit.commands.repo_setup import DEFAULT_REQUIRED_CHECK
 from devkit.config import find_repo_root, load_config, resolve_base_branch
 
 
@@ -32,6 +34,18 @@ def _cmd_project_export(args: argparse.Namespace) -> int:
     config = load_config(repo_root)
     return project_export_cmd.run_project_export(
         repo_root, config, args.project_number, args.owner, args.output, args.no_clipboard
+    )
+
+
+def _cmd_repo_setup(args: argparse.Namespace) -> int:
+    repo_root = find_repo_root()
+    return repo_setup_cmd.run_repo_setup(
+        repo_root,
+        args.repo,
+        args.dry_run,
+        args.required_check,
+        args.no_required_check,
+        args.no_streamlit,
     )
 
 
@@ -96,6 +110,40 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-clipboard", action="store_true", help="Do not copy the export to the clipboard"
     )
     p_export.set_defaults(handler=_cmd_project_export)
+
+    p_setup = sub.add_parser(
+        "repo-setup",
+        help="Idempotently harden a GitHub repo (merge settings + main-protection ruleset)",
+    )
+    p_setup.add_argument(
+        "--repo",
+        default=None,
+        metavar="OWNER/REPO",
+        help="Target repo (default: auto-detect from the current repo's GitHub remote)",
+    )
+    p_setup.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print planned changes (full JSON payloads) without mutating GitHub or local files",
+    )
+    check_group = p_setup.add_mutually_exclusive_group()
+    check_group.add_argument(
+        "--required-check",
+        default=DEFAULT_REQUIRED_CHECK,
+        metavar="NAME",
+        help=f'Required status check context (default: "{DEFAULT_REQUIRED_CHECK}")',
+    )
+    check_group.add_argument(
+        "--no-required-check",
+        action="store_true",
+        help="Omit the required status check rule (for repos without CI yet)",
+    )
+    p_setup.add_argument(
+        "--no-streamlit",
+        action="store_true",
+        help="Strip the template's optional Streamlit UI scaffolding locally",
+    )
+    p_setup.set_defaults(handler=_cmd_repo_setup)
 
     return parser
 

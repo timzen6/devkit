@@ -10,7 +10,7 @@ def test_main_runs_successfully() -> None:
     assert main([]) == 0
 
 
-@pytest.mark.parametrize("command", ["context", "pr-diff", "project-export"])
+@pytest.mark.parametrize("command", ["context", "pr-diff", "project-export", "repo-setup"])
 def test_subcommand_help_exits_zero(command: str) -> None:
     """Each subcommand's --help prints usage and exits with code 0."""
     with pytest.raises(SystemExit) as exc_info:
