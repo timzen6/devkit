@@ -1,19 +1,16 @@
-"""Minimal command-line entrypoint for py-project-template."""
+"""Command-line entrypoint for devkit."""
 
 import argparse
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Build the CLI argument parser."""
+    """Build the CLI argument parser with subcommand placeholders."""
     parser = argparse.ArgumentParser(
-        prog="py-project-template",
-        description="Starter CLI for the Python project template.",
+        prog="devkit",
+        description="devkit — lightweight stdlib-first global CLI tool.",
     )
-    parser.add_argument(
-        "--name",
-        default="world",
-        help="name to greet (default: %(default)s)",
-    )
+    # Subcommands are registered here in follow-up issues.
+    parser.add_subparsers(dest="command", title="subcommands")
     return parser
 
 
@@ -26,8 +23,7 @@ def main(argv: list[str] | None = None) -> int:
     Returns:
         The process exit code.
     """
-    args = build_parser().parse_args(argv)
-    print(f"Hello, {args.name}!")
+    build_parser().parse_args(argv)
     return 0
 
 

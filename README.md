@@ -1,23 +1,22 @@
-# py-project-template
+# devkit
 
-A Python project template built around [`uv`](https://docs.astral.sh/uv/), Python 3.12,
-Ruff, MyPy, Pytest, and an optional Streamlit UI.
+A lightweight, stdlib-first global CLI tool built around [`uv`](https://docs.astral.sh/uv/),
+Python 3.12, Ruff, MyPy, and Pytest. No runtime dependencies.
 
 ## Stack
 
 - **Package & dependency management:** `uv` (`pyproject.toml` + `uv.lock`)
-- **Python:** 3.12 (see `.python-version`)
+- **Python:** 3.12 (see `.python-version`) — stdlib only (`argparse`, `pathlib`, `subprocess`, `tomllib`)
 - **Lint & format:** Ruff (`line-length = 100`, rules `E, W, F, I, B, UP, N`)
 - **Type checking:** MyPy (`strict = true`)
 - **Tests:** Pytest (`tests/`)
 - **Task runner:** `just` (see `justfile`)
-- **Optional UI:** Streamlit + Plotly (`--extra ui`), MVC skeleton in `src/app/`
 
 ## Quickstart
 
 ```bash
-# Install dependencies (including the optional Streamlit UI)
-uv sync --extra ui
+# Install dependencies (zero runtime deps)
+uv sync
 
 # Lint, format check, and type-check
 uv run just check
@@ -25,13 +24,13 @@ uv run just check
 # Run the test suite
 uv run just test
 
-# Launch the Streamlit app
-uv run just app
+# Run the CLI
+uv run devkit --help
 ```
 
 ## Layout
 
-- `src/` — package source (`src.main` CLI entrypoint, `src/app/` Streamlit MVC skeleton: thin page entrypoints like `00_Startpage.py`, pure-Python `logic/`, rendering `views/`, extra pages in `pages/`)
+- `src/devkit/` — installable package (`devkit.main` CLI entrypoint, `devkit` console script via `[project.scripts]`)
 - `tests/` — Pytest suite
 - `AGENTS.md` — AI agent conventions & rules (loaded via `opencode.json` instructions)
 - `.opencode/commands/` — custom OpenCode slash commands (`/plan-feature`, `/implement-plan`, `/sync-template`)
