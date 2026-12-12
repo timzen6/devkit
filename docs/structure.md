@@ -17,7 +17,10 @@ devkit/
 ├── src/
 │   └── devkit/                # installable package (native uv_build src-layout)
 │       ├── __init__.py
-│       └── main.py            # CLI entrypoint (argparse subcommand skeleton, console script `devkit`)
+│       ├── main.py            # CLI wiring: argparse subcommands -> commands/, console script `devkit`
+│       ├── config.py          # repo-root discovery + [tool.devkit] loading (tomllib)
+│       ├── clipboard.py       # stdlib clipboard (pbcopy/clip/wl-copy/xclip) with headless fallback
+│       └── commands/          # subcommand logic: common.py, context.py, pr_diff.py, project_export.py
 ├── tests/                     # Pytest suite
 └── docs/                      # this documentation (see docs/README.md)
 ```
@@ -27,6 +30,11 @@ devkit/
 - **Stdlib-first:** the CLI runs on the Python 3.12 standard library only (`argparse`,
   `pathlib`, `subprocess`, `tomllib`); `dependencies = []` in `pyproject.toml`. Add a
   runtime dependency only when the stdlib genuinely cannot do the job.
-- **CLI structure:** `src/devkit/main.py` builds an `argparse` parser with subcommands;
-  each subcommand gets its own module under `src/devkit/` in follow-up issues.
+- **CLI structure:** `src/devkit/main.py` is thin wiring (argparse subcommands →
+  `commands/` modules); command logic lives in `src/devkit/commands/<name>.py` with
+  shared helpers in `common.py` (argv-list subprocess, UTF-8, atomic writes, logging).
+  Current subcommands: `context`, `pr-diff`, `project-export`.
+- **Target-repo config:** optional `[tool.devkit]` in the target repo's
+  `pyproject.toml` (see `config.py`); base branch precedence is
+  `--base` > `BASE_BRANCH` env > config > `origin/main`.
 - **Storage:** all file writes are atomic (write `.tmp` → rename) using `pathlib.Path`.

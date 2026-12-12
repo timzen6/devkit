@@ -28,9 +28,40 @@ uv run just test
 uv run devkit --help
 ```
 
+## CLI usage
+
+`devkit` works from anywhere inside a target Git repository (repo root is
+discovered via `git rev-parse --show-toplevel`):
+
+```bash
+devkit context                      # bundle context docs into llm_inputs/context.md + clipboard
+devkit context --files AGENTS.md README.md --no-clipboard
+devkit pr-diff                      # PR diff report vs origin/main -> llm_inputs/pr_context_report.txt
+devkit pr-diff --base origin/develop --no-fetch --no-clipboard
+devkit project-export 2             # GitHub Project items -> llm_inputs/project_items.json
+```
+
+All outputs are written atomically (`.tmp` → rename) with explicit UTF-8;
+clipboard copying uses `pbcopy`/`clip`/`wl-copy`/`xclip` and degrades to a
+stderr note on headless systems. Status notes go to stderr without log prefixes.
+
+### `[tool.devkit]` configuration
+
+Optional, read from the target repo's `pyproject.toml` (defaults shown):
+
+```toml
+[tool.devkit]
+context_docs = ["README.md", "docs/structure.md", "docs/adr/decisions.md"]
+output_dir = "llm_inputs"
+pr_diff_excludes = ["uv.lock", "data/*", "llm_inputs/*"]
+base_branch = "origin/main"   # overridable via --base or BASE_BRANCH env var
+```
+
+Missing context files are skipped with a note; `--files` overrides `context_docs`.
+
 ## Layout
 
-- `src/devkit/` — installable package (`devkit.main` CLI entrypoint, `devkit` console script via `[project.scripts]`)
+- `src/devkit/` — installable package (`main.py` CLI wiring, `config.py`, `clipboard.py`, `commands/`; `devkit` console script via `[project.scripts]`)
 - `tests/` — Pytest suite
 - `AGENTS.md` — AI agent conventions & rules (loaded via `opencode.json` instructions)
 - `.opencode/commands/` — custom OpenCode slash commands (`/plan-feature`, `/implement-plan`, `/sync-template`)
