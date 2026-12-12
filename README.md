@@ -12,6 +12,24 @@ Python 3.12, Ruff, MyPy, and Pytest. No runtime dependencies.
 - **Tests:** Pytest (`tests/`)
 - **Task runner:** `just` (see `justfile`)
 
+## Installation
+
+Install `devkit` globally on any machine with [`uv`](https://docs.astral.sh/uv/):
+
+```bash
+# Global install directly from GitHub
+uv tool install git+https://github.com/timzen6/devkit.git
+
+# Update to the latest version later
+uv tool upgrade devkit
+
+# Development: editable install from a local clone
+uv tool install -e .
+```
+
+If `devkit` is not found on `PATH` after installing, run `uv tool update-shell` and
+restart your shell (or `source ~/.zshenv`), so uv's tool bin directory is on `PATH`.
+
 ## Quickstart
 
 ```bash
