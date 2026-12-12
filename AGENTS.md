@@ -75,6 +75,9 @@ template defaults:
 - **No loguru:** use the stdlib `logging` module, configured once in `src/devkit/main.py`.
 - **No Streamlit UI:** the optional `src/app/` MVC skeleton above does not exist in this
   repo — the "Optional Streamlit MVC" section is not applicable.
-- **Subcommands:** `devkit context`, `devkit pr-diff`, `devkit project-export` live in
+- **Subcommands:** `devkit context`, `devkit pr-diff`, `devkit project-export`,
+  `devkit repo-setup` live in
   `src/devkit/commands/`; target-repo behavior is configured via optional `[tool.devkit]`
-  in the target repo's `pyproject.toml` (see `src/devkit/config.py`).
+  in the target repo's `pyproject.toml` (see `src/devkit/config.py`). `repo-setup`
+  hardens a GitHub repo idempotently via `gh api` (merge settings + `main-protection`
+  ruleset) and can strip the template's Streamlit scaffolding with `--no-streamlit`.
