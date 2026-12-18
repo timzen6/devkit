@@ -57,17 +57,20 @@ devkit context --files AGENTS.md README.md --no-clipboard
 devkit pr-diff                      # PR diff report vs origin/main -> llm_inputs/pr_context_report.txt
 devkit pr-diff --base origin/develop --no-fetch --no-clipboard
 devkit project-export 2             # GitHub Project items -> llm_inputs/project_items.json
-devkit repo-setup                   # harden the current GitHub repo (squash-only + main-protection ruleset)
+devkit repo-setup                   # configure squash-only merging, auto-merge, and main-protection
 devkit repo-setup --dry-run         # print planned gh api payloads without mutating anything
 devkit repo-setup --repo o/r --no-required-check --no-streamlit
 ```
 
-`repo-setup` is idempotent: it PATCHes the repo merge settings (squash-only,
-`delete_branch_on_merge`) and creates or updates a single `main-protection` branch
-ruleset on the default branch (blocks deletion/force-push, requires a PR, requires the
-`quality-gate` status check unless `--no-required-check`). Duplicate rulesets and legacy
-branch protection are reported as warnings, never auto-deleted. `--no-streamlit` strips
-the template's optional Streamlit scaffolding (`src/app/`, `.streamlit/`,
+`repo-setup` is idempotent: it PATCHes the repo merge settings to enable **Allow
+auto-merge**, squash-only merging, and `delete_branch_on_merge`. Allowing auto-merge
+does not enroll individual PRs; it lets users select auto-merge on a PR, which then
+merges after required checks pass. The command also creates or updates a single
+`main-protection` branch ruleset on the default branch (blocks deletion/force-push,
+requires a PR, requires the `quality-gate` status check unless `--no-required-check`).
+Duplicate rulesets and legacy branch protection are reported as warnings, never
+auto-deleted. `--no-streamlit` strips the template's optional Streamlit scaffolding
+(`src/app/`, `.streamlit/`,
 `tests/test_app_smoke.py`, `ui` dependency group + `N999` ignore, `--extra ui` in CI,
 `app` just recipe) and reminds you to run `uv lock`.
 
