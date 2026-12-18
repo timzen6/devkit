@@ -1,8 +1,9 @@
 """``devkit repo-setup`` — idempotently harden a GitHub repo via ``gh api``.
 
-Applies repo-level merge settings and a single ``main-protection`` branch ruleset
-(create or update), warns about duplicate/legacy protection, and can optionally
-strip the py-project-template Streamlit scaffolding locally (``--no-streamlit``).
+Applies repo-level merge settings (including allowing auto-merge) and a single
+``main-protection`` branch ruleset (create or update), warns about duplicate/legacy
+protection, and can optionally strip the py-project-template Streamlit scaffolding
+locally (``--no-streamlit``).
 """
 
 import json
@@ -54,8 +55,9 @@ def _resolve_repo(repo_flag: str | None, repo_root: Path) -> str | None:
 
 
 def _merge_settings_payload() -> dict[str, Any]:
-    """Squash-only merge settings enforced on the target repo."""
+    """Enforce squash-only merging and allow, but do not enroll PRs in, auto-merge."""
     return {
+        "allow_auto_merge": True,
         "allow_squash_merge": True,
         "allow_merge_commit": False,
         "allow_rebase_merge": False,

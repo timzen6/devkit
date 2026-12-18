@@ -83,6 +83,13 @@ def _payload_of(call: tuple[list[str], dict[str, Any]]) -> dict[str, Any]:
     return json.loads(call[1]["input_text"])
 
 
+# --- repository merge settings ------------------------------------------------
+
+
+def test_merge_settings_allow_auto_merge() -> None:
+    assert repo_setup_cmd._merge_settings_payload()["allow_auto_merge"] is True
+
+
 # --- ruleset create vs. update -------------------------------------------------
 
 
@@ -93,6 +100,8 @@ def test_creates_ruleset_when_absent(tmp_path: Path) -> None:
     mutations = _mutation_calls(calls)
     methods_paths = [(c[0][c[0].index("-X") + 1], c[0][c[0].index("-X") + 2]) for c in mutations]
     assert ("PATCH", f"/repos/{OWNER_REPO}") in methods_paths
+    patch_call = next(c for c in mutations if c[0][c[0].index("-X") + 1] == "PATCH")
+    assert _payload_of(patch_call)["allow_auto_merge"] is True
     assert ("POST", f"/repos/{OWNER_REPO}/rulesets") in methods_paths
     assert not any(m == "PUT" for m, _ in methods_paths)
     payload = _payload_of(next(c for c in mutations if "POST" in c[0]))
@@ -128,6 +137,7 @@ def test_dry_run_prints_payloads_and_mutates_nothing(
     assert code == 0
     assert _mutation_calls(calls) == []
     out = capsys.readouterr().out
+    assert '"allow_auto_merge": true' in out
     assert '"allow_squash_merge": true' in out
     assert '"name": "main-protection"' in out
     assert '"context": "quality-gate"' in out
