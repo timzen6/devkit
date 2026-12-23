@@ -53,14 +53,6 @@ def run_new_branch(
             logger.error(f"Invalid branch name {name!r} (exit {e.returncode}): {detail}")
             return e.returncode
 
-        status = run(["git", "status", "--porcelain"], cwd=repo_root)
-        if status.stdout.strip():
-            logger.error(
-                "Working tree is not clean, including untracked files; "
-                f"commit or stash changes first:\n{status.stdout.strip()}"
-            )
-            return 1
-
         try:
             run(
                 ["git", "show-ref", "--verify", "--quiet", f"refs/heads/{name}"],
