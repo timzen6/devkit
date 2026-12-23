@@ -1,15 +1,15 @@
 {
   "$schema": "https://opencode.ai/config.json",
   // Default model for the build agent.
-  "model": "mistral/mistral-large-4",
+  "model": "mistral/mistral-5-flash",
   // Always-on instruction files — repo invariants live here (AGENTS.md), not in skills
   "instructions": [
     "AGENTS.md"
   ],
   "agents": {
-    // Lightweight built-in title generation; retains devkit's small-model choice.
+    // Lightweight built-in title generation.
     "title": {
-      "model": "mistral/mistral-small-2603"
+      "model": "mistral/mistral-5-nano"
     },
     // Inherit scoped project edit permissions and repeat sensitive denies explicitly.
     "build": {
