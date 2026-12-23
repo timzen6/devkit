@@ -7,6 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from devkit.commands import context as context_cmd
+from devkit.commands import new_branch as new_branch_cmd
 from devkit.commands import pr_diff as pr_diff_cmd
 from devkit.commands import project_export as project_export_cmd
 from devkit.commands import repo_setup as repo_setup_cmd
@@ -18,6 +19,13 @@ def _cmd_context(args: argparse.Namespace) -> int:
     repo_root = find_repo_root()
     config = load_config(repo_root)
     return context_cmd.run_context(repo_root, config, args.files, args.output, args.no_clipboard)
+
+
+def _cmd_new_branch(args: argparse.Namespace) -> int:
+    repo_root = find_repo_root()
+    config = load_config(repo_root)
+    base = resolve_base_branch(config, args.base)
+    return new_branch_cmd.run_new_branch(repo_root, args.name, base, args.remote, args.no_push)
 
 
 def _cmd_pr_diff(args: argparse.Namespace) -> int:
@@ -72,6 +80,23 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-clipboard", action="store_true", help="Do not copy the payload to the clipboard"
     )
     p_context.set_defaults(handler=_cmd_context)
+
+    p_new_branch = sub.add_parser(
+        "new-branch", help="Validate, create, and push a branch from a remote base"
+    )
+    p_new_branch.add_argument("name", help="Name of the branch to create")
+    p_new_branch.add_argument(
+        "--base",
+        default=None,
+        help="Base branch (default: --base > BASE_BRANCH env > config > origin/main)",
+    )
+    p_new_branch.add_argument(
+        "--no-push", action="store_true", help="Create the local branch without pushing it"
+    )
+    p_new_branch.add_argument(
+        "--remote", default="origin", help="Remote to fetch from and push to (default: origin)"
+    )
+    p_new_branch.set_defaults(handler=_cmd_new_branch)
 
     p_pr_diff = sub.add_parser(
         "pr-diff", help="Generate a structured PR diff report against a base branch"

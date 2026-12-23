@@ -54,6 +54,8 @@ discovered via `git rev-parse --show-toplevel`):
 ```bash
 devkit context                      # bundle context docs into llm_inputs/context.md + clipboard
 devkit context --files AGENTS.md README.md --no-clipboard
+devkit new-branch feat/my-feature   # validate, create from origin/main, and push with upstream
+devkit new-branch feat/my-feature --base origin/develop --no-push
 devkit pr-diff                      # PR diff report vs origin/main -> llm_inputs/pr_context_report.txt
 devkit pr-diff --base origin/develop --no-fetch --no-clipboard
 devkit project-export 2             # GitHub Project items -> llm_inputs/project_items.json
@@ -61,6 +63,12 @@ devkit repo-setup                   # configure squash-only merging, auto-merge,
 devkit repo-setup --dry-run         # print planned gh api payloads without mutating anything
 devkit repo-setup --repo o/r --no-required-check --no-streamlit
 ```
+
+`new-branch` rejects invalid names, dirty working trees (including untracked files), and branches
+that already exist locally or on the remote. It fetches the selected base, creates and checks out
+the branch from `<remote>/<base>`, then pushes with upstream tracking unless `--no-push` is given.
+`--base` accepts either `main` or `origin/main` form; `--remote` selects the remote (default:
+`origin`). Unexpected Git and network failures retain their original exit status.
 
 `repo-setup` is idempotent: it PATCHes the repo merge settings to enable **Allow
 auto-merge**, squash-only merging, and `delete_branch_on_merge`. Allowing auto-merge
