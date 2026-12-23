@@ -7,14 +7,25 @@ from devkit.commands.common import logger, run
 
 
 def _remote_base(base: str, remote: str) -> tuple[str, str]:
-    """Return the fetch branch and start point, accepting ``origin/main`` config values."""
+    """Return the fetch branch and start point for an unambiguous remote base."""
+    if not base.strip():
+        raise ValueError("Base branch must not be empty or whitespace-only.")
+    if not remote.strip():
+        raise ValueError("Remote must not be empty or whitespace-only.")
+
     remote_prefix = f"{remote}/"
     if base.startswith(remote_prefix):
         branch = base[len(remote_prefix) :]
-    elif base.startswith("origin/"):
-        branch = base.removeprefix("origin/")
+    elif "/" in base:
+        base_remote = base.split("/", 1)[0]
+        raise ValueError(
+            f"Base {base!r} uses remote {base_remote!r}, not selected remote {remote!r}."
+        )
     else:
         branch = base
+
+    if not branch.strip():
+        raise ValueError("Base branch must not be empty or whitespace-only.")
     return branch, f"{remote}/{branch}"
 
 
@@ -29,8 +40,12 @@ def run_new_branch(
     if not name.strip():
         logger.error("Branch name must not be empty or whitespace-only.")
         return 1
+    if name != name.strip():
+        logger.error("Branch name must not have leading or trailing whitespace.")
+        return 1
 
     try:
+        base_branch, start_point = _remote_base(base, remote)
         try:
             run(["git", "check-ref-format", "--branch", name], cwd=repo_root)
         except subprocess.CalledProcessError as e:
@@ -77,7 +92,6 @@ def run_new_branch(
             logger.error(f"Branch {name!r} already exists on remote {remote!r}.")
             return 1
 
-        base_branch, start_point = _remote_base(base, remote)
         logger.info(f"Fetching {start_point}...")
         run(["git", "fetch", remote, base_branch], cwd=repo_root)
         run(["git", "checkout", "-b", name, start_point], cwd=repo_root)
@@ -88,9 +102,16 @@ def run_new_branch(
             return 0
 
         logger.info(f"Pushing {name!r} to {remote!r}...")
-        run(["git", "push", "-u", remote, name], cwd=repo_root)
+        try:
+            run(["git", "push", "-u", remote, name], cwd=repo_root)
+        except subprocess.CalledProcessError:
+            logger.warning(f"Push failed; local branch {name!r} remains checked out.")
+            raise
         logger.info(f"Branch {name!r} pushed to {remote!r} with upstream tracking.")
         return 0
+    except ValueError as e:
+        logger.error(str(e))
+        return 1
     except FileNotFoundError:
         logger.error("Required tool 'git' not found on PATH. Install it and retry.")
         return 1

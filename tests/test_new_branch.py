@@ -74,6 +74,20 @@ def test_rejects_empty_branch_name_without_running_git(
     assert "empty or whitespace-only" in caplog.text
 
 
+@pytest.mark.parametrize("name", [" feature/x", "feature/x ", "\tfeature/x", "feature/x\n"])
+def test_rejects_surrounding_whitespace_without_running_git(
+    tmp_path: Path, name: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    with (
+        patch("devkit.commands.common.subprocess.run") as run_mock,
+        caplog.at_level(logging.ERROR, logger="devkit"),
+    ):
+        code = new_branch_cmd.run_new_branch(tmp_path, name, "origin/main", "origin", False)
+    assert code == 1
+    run_mock.assert_not_called()
+    assert "leading or trailing whitespace" in caplog.text
+
+
 def test_rejects_invalid_ref_before_mutating(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -84,6 +98,25 @@ def test_rejects_invalid_ref_before_mutating(
     assert code == 1
     assert _commands(calls) == [["git", "check-ref-format", "--branch", "bad..name"]]
     assert "Invalid branch name" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("base", "remote", "message"),
+    [
+        ("", "origin", "Base branch"),
+        (" \t", "origin", "Base branch"),
+        ("origin/main", "", "Remote"),
+        ("origin/main", " \t", "Remote"),
+        ("origin/", "origin", "Base branch"),
+        ("upstream/main", "origin", "not selected remote"),
+        ("origin/main", "upstream", "not selected remote"),
+    ],
+)
+def test_remote_base_rejects_empty_or_mismatched_inputs(
+    base: str, remote: str, message: str
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        new_branch_cmd._remote_base(base, remote)
 
 
 def test_rejects_dirty_tree_including_untracked_files(
@@ -117,24 +150,25 @@ def test_rejects_existing_local_branch_before_remote_check(
     assert "already exists locally" in caplog.text
 
 
+@pytest.mark.parametrize("remote", ["origin", "upstream"])
 def test_rejects_existing_remote_branch_before_fetch(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+    tmp_path: Path, remote: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     calls: list[GitCall] = []
     fake = _fake_git(calls, errors={"show-ref": 1})
     with caplog.at_level(logging.ERROR, logger="devkit"):
-        code = _run_new_branch(tmp_path, fake)
+        code = _run_new_branch(tmp_path, fake, base=f"{remote}/main", remote=remote)
     assert code == 1
     assert _commands(calls)[-1] == [
         "git",
         "ls-remote",
         "--exit-code",
         "--heads",
-        "origin",
+        remote,
         "refs/heads/feature/x",
     ]
     assert not any(cmd[1] == "fetch" for cmd in _commands(calls))
-    assert "already exists on remote" in caplog.text
+    assert f"already exists on remote {remote!r}" in caplog.text
 
 
 def test_fetches_checks_out_and_pushes_with_argv_list(tmp_path: Path) -> None:
@@ -174,9 +208,10 @@ def test_no_push_skips_only_push(tmp_path: Path) -> None:
     assert not any(cmd[1] == "push" for cmd in _commands(calls))
 
 
-def test_custom_remote_replaces_default_base_remote(tmp_path: Path) -> None:
+@pytest.mark.parametrize("base", ["main", "upstream/main"])
+def test_custom_remote_fetches_matching_base(tmp_path: Path, base: str) -> None:
     calls: list[GitCall] = []
-    code = _run_new_branch(tmp_path, _fake_git(calls), remote="upstream")
+    code = _run_new_branch(tmp_path, _fake_git(calls), base=base, remote="upstream")
     assert code == 0
     assert _commands(calls)[-3:] == [
         ["git", "fetch", "upstream", "main"],
@@ -193,11 +228,13 @@ def test_unexpected_git_errors_propagate_exit_status(
 ) -> None:
     calls: list[GitCall] = []
     errors = {"show-ref": 1, "ls-remote": 2, fail_on: 128}
-    with caplog.at_level(logging.ERROR, logger="devkit"):
+    with caplog.at_level(logging.WARNING, logger="devkit"):
         code = _run_new_branch(tmp_path, _fake_git(calls, errors=errors))
     assert code == 128
     assert _commands(calls)[-1][1] == fail_on
     assert "exit code 128" in caplog.text
+    if fail_on == "push":
+        assert "local branch 'feature/x' remains checked out" in caplog.text
 
 
 def test_missing_git_returns_nonzero(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
