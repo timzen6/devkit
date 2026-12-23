@@ -20,7 +20,8 @@ devkit/
 │       ├── main.py            # CLI wiring: argparse subcommands -> commands/, console script `devkit`
 │       ├── config.py          # repo-root discovery + [tool.devkit] loading (tomllib)
 │       ├── clipboard.py       # stdlib clipboard (pbcopy/clip/wl-copy/xclip) with headless fallback
-│       └── commands/          # subcommand logic: common.py, context.py, pr_diff.py, project_export.py, repo_setup.py
+│       └── commands/          # subcommand logic: common.py, context.py, new_branch.py, pr_diff.py,
+│                              # project_export.py, repo_setup.py
 ├── tests/                     # Pytest suite
 └── docs/                      # this documentation (see docs/README.md)
 ```
@@ -33,7 +34,7 @@ devkit/
 - **CLI structure:** `src/devkit/main.py` is thin wiring (argparse subcommands →
   `commands/` modules); command logic lives in `src/devkit/commands/<name>.py` with
   shared helpers in `common.py` (argv-list subprocess, UTF-8, atomic writes, logging).
-  Current subcommands: `context`, `pr-diff`, `project-export`, `repo-setup`.
+  Current subcommands: `context`, `new-branch`, `pr-diff`, `project-export`, `repo-setup`.
 - **Target-repo config:** optional `[tool.devkit]` in the target repo's
   `pyproject.toml` (see `config.py`); base branch precedence is
   `--base` > `BASE_BRANCH` env > config > `origin/main`.
