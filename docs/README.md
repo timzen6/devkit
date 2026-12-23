@@ -6,7 +6,7 @@
 | :--- | :--- | :--- |
 | `structure.md` | Living architecture & structure reference | ✅ Yes |
 | `adr/decisions.md` | Architecture Decision Records (single-file log) | ✅ Yes |
-| `work/plans/` | Active feature plans (transient working docs) | ✅ Yes (deleted before the implementing PR is opened) |
+| `work/plans/` | Active feature plans (transient working docs) | ✅ Yes (see lifecycle below) |
 | `work/reviews/` | Temporary branch review notes; template sync reports are PR-only | ⚠️ Manual only |
 | `work/ideas/` | Raw ideas & scratchpad | ⚠️ Manual only (never auto-staged) |
 
@@ -17,7 +17,8 @@
 ## Lifecycle Rules & Conventions
 
 - **Naming:** All Markdown files use `kebab-case` (e.g., `my-feature-plan.md`).
-- **Plan lifecycle:** Feature plans in `work/plans/` are created via `/plan-feature` and executed via `/implement-plan`, which runs straight through to the PR. Plans are temporary: `/implement-plan` deletes the plan file before opening the PR (embedding the full plan in the PR body), so an approved PR can be squash-merged immediately. Promote lasting architectural decisions to `adr/decisions.md`.
+- **Plan lifecycle:** Feature plans in `work/plans/` are created via `/plan-feature` and implemented via `/implement-plan`. Work stepwise: one feature per branch, with a draft PR for each feature. Preserve multi-feature parent plans as coordination documents; do not delete them when implementing individual features. Promote lasting architectural decisions to `adr/decisions.md`.
 - **Template drift reports:** `/sync-template` presents the Step 1 scan report in the conversation, not as a committed file. Before opening the sync PR, it deletes any existing `work/reviews/template-drift-*.md` file and embeds the full report in the PR body inside a collapsible section.
 - **Ideas:** `work/ideas/` is a manual-only scratchpad — AI agents never stage or modify files there unless explicitly asked.
 - **Single doc source:** Setup, stack, and layout are documented once in the root `README.md`; reference it instead of duplicating content here.
+- **Documentation scope:** `docs/` documents only the *why*, top-level responsibilities, and dependency direction. Do not duplicate schemas or field names, or record fragile data paths that drift easily.
