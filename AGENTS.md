@@ -32,7 +32,7 @@ duplicate that content here.
 - **Pandas:** Only allowed at the I/O boundary. Convert to Polars immediately.
 
 ### 2. Configuration
-- Use **pydantic-settings** (`BaseSettings`) in `src/settings.py` for validated configuration (env vars / `.env` files), not ad-hoc dicts.
+- Use **pydantic-settings** (`BaseSettings`) in the project-declared settings module (`src/settings.py` by default); downstream repos may replace it with their declared settings module.
 
 ### 3. Logging
 - Use **loguru**, **initialized once** at the application entrypoint (`src/main.py` / app start script). Import and use the logger everywhere — never reconfigure it inside modules.
@@ -46,7 +46,7 @@ duplicate that content here.
 
 ### 6. Code Quality
 - **Typing:** Strict type hints everywhere (MyPy `strict = true`).
-- **Docstrings:** Short docstrings explaining only the *why* and complicated parts — never redundantly restate input/return types that type hints already make clear.
+- **Docstrings (Boy-Scout Rule):** Short docstrings explaining only the *why* and non-obvious edge cases — never redundantly restate input/return types. For non-trivial modules and large test files, include a brief **module-level docstring** (3–5 lines) stating its purpose, key invariants, and main entry point. Apply the **Boy-Scout Rule**: when touching an existing non-trivial file in a PR, add or update its module docstring if missing or stale; do not run standalone repo-wide docstring sweeps.
 - **Style:** Keep functions pure where possible; prefer a functional style.
 - **KISS & YAGNI:** Don't overengineer. Keep solutions as simple as possible and build only what is actually needed — avoid excessive try/catch blocks and defensive checks; let errors surface. Strive for readability over precautions.
 - **Suggest refactorings:** When extending a file makes it noticeably more complex, or functionality gets duplicated, proactively **suggest a refactoring** (extract a function, module, or page) instead of piling on more code.
