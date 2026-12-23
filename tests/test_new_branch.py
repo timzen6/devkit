@@ -26,7 +26,6 @@ def _completed(cmd: list[str], stdout: str = "") -> subprocess.CompletedProcess[
 def _fake_git(
     calls: list[GitCall],
     *,
-    status: str = "",
     errors: dict[str, int] | None = None,
 ) -> Any:
     expected_errors = {"show-ref": 1, "ls-remote": 2} if errors is None else errors
@@ -38,7 +37,7 @@ def _fake_git(
             raise subprocess.CalledProcessError(
                 expected_errors[command], cmd, stderr=f"{command} failed"
             )
-        return _completed(cmd, stdout=status if command == "status" else "")
+        return _completed(cmd)
 
     return fake_run
 
@@ -119,17 +118,55 @@ def test_remote_base_rejects_empty_or_mismatched_inputs(
         new_branch_cmd._remote_base(base, remote)
 
 
-def test_rejects_dirty_tree_including_untracked_files(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
+def test_allows_dirty_tree_including_untracked_files(tmp_path: Path) -> None:
     calls: list[GitCall] = []
-    with caplog.at_level(logging.ERROR, logger="devkit"):
-        code = _run_new_branch(tmp_path, _fake_git(calls, status="?? untracked.txt\n"))
-    assert code == 1
-    assert _commands(calls)[-1] == ["git", "status", "--porcelain"]
-    assert len(calls) == 2
-    assert "including untracked files" in caplog.text
-    assert "?? untracked.txt" in caplog.text
+    code = _run_new_branch(tmp_path, _fake_git(calls))
+    assert code == 0
+    assert ["git", "status", "--porcelain"] not in _commands(calls)
+    assert ["git", "checkout", "-b", "feature/x", "origin/main"] in _commands(calls)
+
+
+def test_preserves_uncommitted_files_when_checking_out_branch(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    remote = tmp_path / "remote.git"
+    subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True)
+    subprocess.run(
+        ["git", "init", "--initial-branch=main", str(repo)], check=True, capture_output=True
+    )
+    for key, value in [
+        ("user.name", "Test User"),
+        ("user.email", "test@example.com"),
+    ]:
+        subprocess.run(["git", "config", key, value], cwd=repo, check=True, capture_output=True)
+
+    tracked_file = repo / "tracked.txt"
+    tracked_file.write_text("committed\n")
+    subprocess.run(["git", "add", "tracked.txt"], cwd=repo, check=True, capture_output=True)
+    subprocess.run(["git", "commit", "-m", "initial"], cwd=repo, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "remote", "add", "origin", str(remote)], cwd=repo, check=True, capture_output=True
+    )
+    subprocess.run(
+        ["git", "push", "-u", "origin", "main"], cwd=repo, check=True, capture_output=True
+    )
+
+    tracked_file.write_text("uncommitted edit\n")
+    untracked_file = repo / "untracked.txt"
+    untracked_file.write_text("new file\n")
+
+    assert new_branch_cmd.run_new_branch(repo, "feature/x", "origin/main", "origin", True) == 0
+    assert (
+        subprocess.run(
+            ["git", "branch", "--show-current"],
+            cwd=repo,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        == "feature/x"
+    )
+    assert tracked_file.read_text() == "uncommitted edit\n"
+    assert untracked_file.read_text() == "new file\n"
 
 
 def test_rejects_existing_local_branch_before_remote_check(
@@ -177,7 +214,6 @@ def test_fetches_checks_out_and_pushes_with_argv_list(tmp_path: Path) -> None:
     assert code == 0
     assert _commands(calls) == [
         ["git", "check-ref-format", "--branch", "feature/x"],
-        ["git", "status", "--porcelain"],
         ["git", "show-ref", "--verify", "--quiet", "refs/heads/feature/x"],
         [
             "git",
@@ -220,9 +256,7 @@ def test_custom_remote_fetches_matching_base(tmp_path: Path, base: str) -> None:
     ]
 
 
-@pytest.mark.parametrize(
-    "fail_on", ["status", "show-ref", "ls-remote", "fetch", "checkout", "push"]
-)
+@pytest.mark.parametrize("fail_on", ["show-ref", "ls-remote", "fetch", "checkout", "push"])
 def test_unexpected_git_errors_propagate_exit_status(
     tmp_path: Path, fail_on: str, caplog: pytest.LogCaptureFixture
 ) -> None:

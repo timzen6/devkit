@@ -64,11 +64,12 @@ devkit repo-setup --dry-run         # print planned gh api payloads without muta
 devkit repo-setup --repo o/r --no-required-check --no-streamlit
 ```
 
-`new-branch` rejects invalid names, dirty working trees (including untracked files), and branches
-that already exist locally or on the remote. It fetches the selected base, creates and checks out
-the branch from `<remote>/<base>`, then pushes with upstream tracking unless `--no-push` is given.
-`--base` accepts either `main` or `origin/main` form; `--remote` selects the remote (default:
-`origin`). Unexpected Git and network failures retain their original exit status.
+`new-branch` rejects invalid names and branches that already exist locally or on the remote. It
+allows staged, unstaged, and untracked files to remain in the working tree; Git still prevents
+checkout if it would overwrite conflicting changes. The command fetches the selected base, creates
+and checks out the branch from `<remote>/<base>`, then pushes with upstream tracking unless
+`--no-push` is given. `--base` accepts either `main` or `origin/main` form; `--remote` selects the
+remote (default: `origin`). Unexpected Git and network failures retain their original exit status.
 
 `repo-setup` is idempotent: it PATCHes the repo merge settings to enable **Allow
 auto-merge**, squash-only merging, and `delete_branch_on_merge`. Allowing auto-merge
