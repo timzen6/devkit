@@ -110,7 +110,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--output",
         type=Path,
         default=None,
-        help="Output path (default: <output_dir>/pr_context_report.txt)",
+        help="Output path, or - for stdout (default: <output_dir>/pr_context_report.txt)",
     )
     p_pr_diff.add_argument("--no-fetch", action="store_true", help="Skip 'git fetch' of the base")
     p_pr_diff.add_argument(
