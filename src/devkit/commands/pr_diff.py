@@ -1,6 +1,7 @@
 """``devkit pr-diff`` — structured PR diff report against a base branch."""
 
 import subprocess
+import sys
 from pathlib import Path
 
 from devkit.clipboard import copy_to_clipboard
@@ -67,6 +68,9 @@ def run_pr_diff(
             "",
         ]
     )
+    if output == Path("-"):
+        sys.stdout.write(report)
+        return 0
     out = resolve_output(repo_root, config.output_dir, output, "pr_context_report.txt")
     atomic_write_text(out, report)
     if not no_clipboard and not copy_to_clipboard(report):

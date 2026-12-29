@@ -58,11 +58,15 @@ devkit new-branch feat/my-feature   # validate, create from origin/main, and pus
 devkit new-branch feat/my-feature --base origin/develop --no-push
 devkit pr-diff                      # PR diff report vs origin/main -> llm_inputs/pr_context_report.txt
 devkit pr-diff --base origin/develop --no-fetch --no-clipboard
+devkit pr-diff --base origin/main --output - --no-fetch --no-clipboard
 devkit project-export 2             # GitHub Project items -> llm_inputs/project_items.json
 devkit repo-setup                   # configure squash-only merging, auto-merge, and main-protection
 devkit repo-setup --dry-run         # print planned gh api payloads without mutating anything
 devkit repo-setup --repo o/r --no-required-check --no-streamlit
 ```
+
+`pr-diff --output -` writes the complete report to stdout without creating a report file or
+copying to the clipboard. Diagnostics stay on stderr.
 
 `new-branch` rejects invalid names and branches that already exist locally or on the remote. It
 allows staged, unstaged, and untracked files to remain in the working tree; Git still prevents
@@ -83,7 +87,7 @@ auto-deleted. `--no-streamlit` strips the template's optional Streamlit scaffold
 `tests/test_app_smoke.py`, `ui` dependency group + `N999` ignore, `--extra ui` in CI,
 `app` just recipe) and reminds you to run `uv lock`.
 
-All outputs are written atomically (`.tmp` → rename) with explicit UTF-8;
+File outputs are written atomically (`.tmp` → rename) with explicit UTF-8;
 clipboard copying uses `pbcopy`/`clip`/`wl-copy`/`xclip` and degrades to a
 stderr note on headless systems. Status notes go to stderr without log prefixes.
 

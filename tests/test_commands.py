@@ -95,10 +95,10 @@ def test_pr_diff_fetches_remote_base_and_excludes(tmp_path: Path) -> None:
     out = tmp_path / "llm_inputs" / "report.txt"
     with (
         patch.object(pr_diff_cmd, "run", side_effect=_fake_git(calls)),
-        patch.object(pr_diff_cmd, "copy_to_clipboard", return_value=True),
+        patch.object(pr_diff_cmd, "copy_to_clipboard", return_value=True) as clip,
     ):
         code = pr_diff_cmd.run_pr_diff(
-            tmp_path, DevkitConfig(), "origin/main", out, no_fetch=False, no_clipboard=True
+            tmp_path, DevkitConfig(), "origin/main", out, no_fetch=False, no_clipboard=False
         )
     assert code == 0
     assert ["git", "fetch", "origin", "main"] in calls
@@ -114,6 +114,8 @@ def test_pr_diff_fetches_remote_base_and_excludes(tmp_path: Path) -> None:
     assert "## 1. Commit History (unique to Branch)" in report
     assert "## 2. Code Change Stats (unique to Branch)" in report
     assert "## 3. Code Diff (unique to Branch)" in report
+    clip.assert_called_once_with(report)
+    assert not (tmp_path / "llm_inputs" / "report.txt.tmp").exists()
 
 
 def test_pr_diff_local_base_skips_fetch(tmp_path: Path) -> None:
@@ -137,6 +139,40 @@ def test_pr_diff_no_fetch_flag(tmp_path: Path) -> None:
             no_clipboard=True,
         )
     assert not any(c[:2] == ["git", "fetch"] for c in calls)
+
+
+def test_pr_diff_stdout_skips_file_clipboard_and_fetch(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls: list[list[str]] = []
+    with (
+        patch.object(pr_diff_cmd, "run", side_effect=_fake_git(calls)),
+        patch.object(pr_diff_cmd, "resolve_output") as resolve,
+        patch.object(pr_diff_cmd, "atomic_write_text") as write,
+        patch.object(pr_diff_cmd, "copy_to_clipboard") as clip,
+    ):
+        code = pr_diff_cmd.run_pr_diff(
+            tmp_path,
+            DevkitConfig(),
+            "origin/main",
+            Path("-"),
+            no_fetch=True,
+            no_clipboard=False,
+        )
+
+    assert code == 0
+    captured = capsys.readouterr()
+    assert captured.out.startswith("# PR Context Report\n")
+    assert "## 1. Commit History (unique to Branch)" in captured.out
+    assert "## 2. Code Change Stats (unique to Branch)" in captured.out
+    assert "## 3. Code Diff (unique to Branch)" in captured.out
+    assert captured.out.count("some output\n") == 3
+    assert "PR context report saved" not in captured.err
+    resolve.assert_not_called()
+    write.assert_not_called()
+    clip.assert_not_called()
+    assert not any(c[:2] == ["git", "fetch"] for c in calls)
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_pr_diff_git_failure_returns_1(tmp_path: Path) -> None:
